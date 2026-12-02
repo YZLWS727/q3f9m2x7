@@ -136,8 +136,7 @@ jobs:
           DATE="${{ steps.rawdate.outputs.date }}"
           echo "dispatching a3 for $DATE"
           for i in 1 2 3; do
-            if gh workflow run a3.yml --repo "${{ github.repository }}" \
-                 -f target_date="$DATE" -f time_budget_min=330 -f force_rerun=false; then
+            if gh workflow run a3.yml --repo "${{ github.repository }}" -f target_date="$DATE"; then
               echo "A3_DISPATCH_OK $DATE"
               exit 0
             fi
