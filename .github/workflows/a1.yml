@@ -123,3 +123,26 @@ jobs:
           path: ./output/*原始未打标*
           if-no-files-found: ignore
           overwrite: true
+
+      # 关键修复（2026-12-02）：用 PAT 显式派发 a3。
+      # 原因：GitHub 规定「由默认 GITHUB_TOKEN 触发的运行，不再触发下游工作流」，
+      # 所以 a1 被 a1-watch 用默认令牌补派时，a3 的 workflow_run 自动触发会失效。
+      - name: trigger a3
+        if: success() && steps.rawcheck.outputs.skip != '1'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.READ_TOKEN }}
+        run: |
+          DATE="${{ steps.rawdate.outputs.date }}"
+          echo "dispatching a3 for $DATE"
+          for i in 1 2 3; do
+            if gh workflow run a3.yml --repo "${{ github.repository }}" \
+                 -f target_date="$DATE" -f time_budget_min=330 -f force_rerun=false; then
+              echo "A3_DISPATCH_OK $DATE"
+              exit 0
+            fi
+            echo "a3 dispatch attempt $i failed, waiting 20s"
+            sleep 20
+          done
+          echo "A3_DISPATCH_FAILED $DATE"
+          exit 0
